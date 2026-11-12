@@ -140,22 +140,11 @@
             <select class="form-select js-select2 @error('premises_type') is-invalid @enderror" id="premises_type"
                 name="premises_type">
                 <option value="">Select Premises Type</option>
-                <option value="Office Room" {{ $premisesTypeValue === 'Office Room' ? 'selected' : '' }}>Office Room
-                </option>
-                <option value="PoP Room" {{ $premisesTypeValue === 'PoP Room' ? 'selected' : '' }}>PoP Room</option>
-                <option value="DG Room" {{ $premisesTypeValue === 'DG Room' ? 'selected' : '' }}>DG Room</option>
-                <option value="Store Room" {{ $premisesTypeValue === 'Store Room' ? 'selected' : '' }}>Store Room
-                </option>
-                <option value="Power Room" {{ $premisesTypeValue === 'Power Room' ? 'selected' : '' }}>Power Room
-                </option>
-                <option value="Client Room" {{ $premisesTypeValue === 'Client Room' ? 'selected' : '' }}>Client Room
-                </option>
-                <option value="Subcenter" {{ $premisesTypeValue === 'Subcenter' ? 'selected' : '' }}>Subcenter
-                </option>
-                <option value="Maintenance Center"
-                    {{ $premisesTypeValue === 'Maintenance Center' ? 'selected' : '' }}>Maintenance Center</option>
-                <option value="Data Center" {{ $premisesTypeValue === 'Data Center' ? 'selected' : '' }}>Data Center
-                </option>
+                @foreach (\App\Models\PropertiesFloor::PREMISES_TYPES as $premisesType)
+                    <option value="{{ $premisesType }}" {{ $premisesTypeValue === $premisesType ? 'selected' : '' }}>
+                        {{ $premisesType }}
+                    </option>
+                @endforeach
             </select>
             @error('premises_type')
                 <div class="invalid-feedback">{{ $message }}</div>

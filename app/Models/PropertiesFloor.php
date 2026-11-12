@@ -14,6 +14,18 @@ class PropertiesFloor extends Model
 
     protected $table = 'properties_floors';
 
+    public const PREMISES_TYPES = [
+        'Office Room',
+        'PoP Room',
+        'DG Room',
+        'Store Room',
+        'Power Room',
+        'Client Room',
+        'Subcenter',
+        'Maintenance Center',
+        'Data Center',
+    ];
+
     protected $fillable = [
         'building_id',
         'agreement_id',

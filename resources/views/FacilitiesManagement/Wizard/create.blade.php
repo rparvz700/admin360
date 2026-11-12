@@ -673,7 +673,7 @@
                                     <select class="form-select{{ $invalidClass('premises_type') }}" id="premises_type"
                                         name="premises_type">
                                         <option value="">Select Premises Type</option>
-                                        @foreach (['Office Room', 'PoP Room', 'DG Room', 'Store Room', 'Power Room', 'Client Room'] as $premisesType)
+                                        @foreach (\App\Models\PropertiesFloor::PREMISES_TYPES as $premisesType)
                                             <option value="{{ $premisesType }}"
                                                 {{ old('premises_type') === $premisesType ? 'selected' : '' }}>
                                                 {{ $premisesType }}</option>
@@ -806,7 +806,8 @@
                                                 <th style="min-width: 140px;">End Date</th>
                                                 <th style="min-width: 160px;" class="text-end">Increment Amount</th>
                                                 <th style="min-width: 120px;" class="text-end">Percentage</th>
-                                                <th style="min-width: 200px;" class="text-end">Total Incremented Amount</th>
+                                                <th style="min-width: 200px;" class="text-end">Total Incremented Amount
+                                                </th>
                                                 <th style="width: 50px;" class="text-center">Action</th>
                                             </tr>
                                         </thead>
@@ -839,9 +840,10 @@
                                                                 <input type="number"
                                                                     name="increments[{{ $index }}][years]"
                                                                     class="form-control form-control-sm text-center inc-years{{ $invalidClass("increments.$index.years") }}"
-                                                                    min="1" value="{{ $increment['years'] ?? 1 }}"
-                                                                    required>
-                                                                <span class="input-group-text bg-light text-muted fs-xs">mo</span>
+                                                                    min="1"
+                                                                    value="{{ $increment['years'] ?? 1 }}" required>
+                                                                <span
+                                                                    class="input-group-text bg-light text-muted fs-xs">mo</span>
                                                             </div>
                                                             @error("increments.$index.years")
                                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -883,11 +885,12 @@
                                                         </td>
                                                         <td>
                                                             <div class="input-group input-group-sm">
-                                                                <span class="input-group-text bg-success-light text-success fw-bold">৳</span>
+                                                                <span
+                                                                    class="input-group-text bg-success-light text-success fw-bold">৳</span>
                                                                 <input type="text"
                                                                     class="form-control form-control-sm text-end fw-bold text-success font-monospace bg-light inc-total-display"
-                                                                    value="{{ number_format((float) $incTotalVal, 2) }}" readonly
-                                                                    placeholder="0.00">
+                                                                    value="{{ number_format((float) $incTotalVal, 2) }}"
+                                                                    readonly placeholder="0.00">
                                                                 <input type="hidden"
                                                                     name="increments[{{ $index }}][incremented_amount]"
                                                                     class="inc-total-value" value="{{ $incTotalVal }}">
@@ -895,12 +898,15 @@
                                                                     name="increments[{{ $index }}][method_description]"
                                                                     value="{{ $methodDesc }}">
                                                             </div>
-                                                            <div class="inc-total-words fs-xs text-muted text-end mt-1 font-monospace"></div>
+                                                            <div
+                                                                class="inc-total-words fs-xs text-muted text-end mt-1 font-monospace">
+                                                            </div>
                                                         </td>
                                                         <td class="text-center">
                                                             <button type="button"
                                                                 class="btn btn-alt-danger btn-sm remove-increment"
-                                                                title="Remove Increment"><i class="fa fa-times"></i></button>
+                                                                title="Remove Increment"><i
+                                                                    class="fa fa-times"></i></button>
                                                         </td>
                                                     </tr>
                                                 @endforeach
@@ -926,7 +932,8 @@
                                         <label class="form-label">Total Security Deposit</label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text bg-light text-muted">৳</span>
-                                            <input type="number" step="0.01" min="0" name="security_deposit_total"
+                                            <input type="number" step="0.01" min="0"
+                                                name="security_deposit_total"
                                                 class="form-control form-control-sm text-end fw-semibold font-monospace{{ $invalidClass('security_deposit_total') }}"
                                                 placeholder="0.00" value="{{ old('security_deposit_total') }}">
                                         </div>
@@ -938,7 +945,8 @@
                                         <label class="form-label">Adjustable Amount</label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text bg-light text-muted">৳</span>
-                                            <input type="number" step="0.01" min="0" name="security_deposit_absorbable"
+                                            <input type="number" step="0.01" min="0"
+                                                name="security_deposit_absorbable"
                                                 class="form-control form-control-sm text-end fw-semibold font-monospace{{ $invalidClass('security_deposit_absorbable') }}"
                                                 placeholder="0.00" value="{{ old('security_deposit_absorbable') }}">
                                         </div>
@@ -950,7 +958,8 @@
                                         <label class="form-label">Non-Adjustable Amount</label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text bg-light text-muted">৳</span>
-                                            <input type="number" step="0.01" min="0" name="security_deposit_non_absorbable"
+                                            <input type="number" step="0.01" min="0"
+                                                name="security_deposit_non_absorbable"
                                                 class="form-control form-control-sm text-end fw-semibold font-monospace{{ $invalidClass('security_deposit_non_absorbable') }}"
                                                 placeholder="0.00" value="{{ old('security_deposit_non_absorbable') }}">
                                         </div>
@@ -959,9 +968,12 @@
                                         @enderror
                                     </div>
                                 </div>
-                                <div class="text-muted fs-xs mb-2"><i class="fa fa-info-circle me-1"></i>Note: Schedule rows below are only required if an <strong>Adjustable</strong> deposit amount is specified. If the deposit is entirely Non-Adjustable, no schedule rows are needed.</div>
+                                <div class="text-muted fs-xs mb-2"><i class="fa fa-info-circle me-1"></i>Note: Schedule
+                                    rows below are only required if an <strong>Adjustable</strong> deposit amount is
+                                    specified. If the deposit is entirely Non-Adjustable, no schedule rows are needed.</div>
                                 <div class="table-responsive">
-                                    <table class="table table-bordered table-sm wizard-table align-middle mb-0" id="depositsTable">
+                                    <table class="table table-bordered table-sm wizard-table align-middle mb-0"
+                                        id="depositsTable">
                                         <thead class="table-light">
                                             <tr>
                                                 <th style="min-width: 160px;" class="text-end">Adjustable Amount</th>
@@ -983,7 +995,8 @@
                                                                 <input type="number" step="0.01" min="0"
                                                                     name="deposits[{{ $index }}][absorb_amount]"
                                                                     class="form-control form-control-sm text-end fw-semibold font-monospace abs-amount{{ $invalidClass("deposits.$index.absorb_amount") }}"
-                                                                    value="{{ $deposit['absorb_amount'] ?? '' }}" placeholder="0.00">
+                                                                    value="{{ $deposit['absorb_amount'] ?? '' }}"
+                                                                    placeholder="0.00">
                                                             </div>
                                                             @error("deposits.$index.absorb_amount")
                                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -997,7 +1010,8 @@
                                                                     min="1"
                                                                     value="{{ $deposit['month_interval'] ?? ($deposit['years'] ?? 1) }}"
                                                                     required>
-                                                                <span class="input-group-text bg-light text-muted fs-xs">mo</span>
+                                                                <span
+                                                                    class="input-group-text bg-light text-muted fs-xs">mo</span>
                                                             </div>
                                                             @error("deposits.$index.month_interval")
                                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -1035,13 +1049,16 @@
                                                         <td><input type="text"
                                                                 name="deposits[{{ $index }}][method_description]"
                                                                 class="form-control form-control-sm{{ $invalidClass("deposits.$index.method_description") }}"
-                                                                value="{{ $deposit['method_description'] ?? '' }}" placeholder="Description">
+                                                                value="{{ $deposit['method_description'] ?? '' }}"
+                                                                placeholder="Description">
                                                             @error("deposits.$index.method_description")
                                                                 <div class="invalid-feedback">{{ $message }}</div>
                                                             @enderror
                                                         </td>
                                                         <td class="text-center"><button type="button"
-                                                                class="btn btn-alt-danger btn-sm remove-deposit" title="Remove Deposit"><i class="fa fa-times"></i></button>
+                                                                class="btn btn-alt-danger btn-sm remove-deposit"
+                                                                title="Remove Deposit"><i
+                                                                    class="fa fa-times"></i></button>
                                                         </td>
                                                     </tr>
                                                 @endforeach
@@ -1790,7 +1807,8 @@
                     runningRent += amount;
 
                     row.find('.inc-total-value').val(runningRent > 0 ? runningRent.toFixed(2) : '');
-                    row.find('.inc-total-display').val(runningRent > 0 ? formatMoneyBDT(runningRent) : '0.00');
+                    row.find('.inc-total-display').val(runningRent > 0 ? formatMoneyBDT(runningRent) :
+                        '0.00');
 
                     const totalWords = row.find('.inc-total-words');
                     if (runningRent > 0) {
@@ -1842,7 +1860,8 @@
             $(document).on('input', '.inc-amount', function() {
                 let base = getIncrementBaseForRow($(this).closest('tr'));
                 let amt = parseFloat($(this).val()) || 0;
-                if (base > 0) $(this).closest('tr').find('.inc-percent').val(((amt / base) * 100).toFixed(2));
+                if (base > 0) $(this).closest('tr').find('.inc-percent').val(((amt / base) * 100).toFixed(
+                    2));
                 refreshIncrementPercentages();
                 refreshIncrementTotals();
             });
@@ -1850,7 +1869,8 @@
             $(document).on('input', '.inc-percent', function() {
                 let base = getIncrementBaseForRow($(this).closest('tr'));
                 let percent = parseFloat($(this).val()) || 0;
-                if (base > 0) $(this).closest('tr').find('.inc-amount').val(((percent / 100) * base).toFixed(2));
+                if (base > 0) $(this).closest('tr').find('.inc-amount').val(((percent / 100) * base)
+                    .toFixed(2));
                 refreshIncrementAmountsFromPercentages();
                 refreshIncrementTotals();
             });
