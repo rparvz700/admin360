@@ -5,13 +5,14 @@ namespace App\Http\Controllers\VehicleManagement;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Driver;
+use App\Models\GenericDocument;
 
 class DriverController extends Controller
 {
     public function __construct()
     {
         $this->middleware('auth');
-        $this->middleware('permission:vehicle-management|create-driver|edit-driver|delete-driver', ['only' => ['index', 'show', 'list', 'importFromApi']]);
+        $this->middleware('permission:vehicle-management|create-driver|edit-driver|delete-driver', ['only' => ['index', 'show', 'list', 'importFromApi', 'documents', 'expiringDocuments']]);
         $this->middleware('permission:create-driver', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-driver', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-driver', ['only' => ['destroy']]);
@@ -102,6 +103,11 @@ class DriverController extends Controller
 
     public function index()
     {
+        $expiryDays = max(0, (int) config('app.document_expiry_alert_days', 15));
+        $expiringDocsQuery = GenericDocument::where('documentable_type', Driver::class)
+            ->whereHas('documentable')
+            ->expiringWithinDays($expiryDays);
+
         $stats = [
             'total' => Driver::count(),
             'permanent' => Driver::where(function($q) {
@@ -110,9 +116,11 @@ class DriverController extends Controller
             })->count(),
             'contractual' => Driver::where('employment_contract', 'like', '%contract%')->count(),
             'with_nid' => Driver::whereNotNull('nid')->where('nid', '!=', '')->count(),
+            'expiring_documents' => (clone $expiringDocsQuery)->count(),
+            'expiring_drivers' => (clone $expiringDocsQuery)->distinct('documentable_id')->count('documentable_id'),
         ];
 
-        return view('VehicleManagement.Drivers.index', compact('stats'));
+        return view('VehicleManagement.Drivers.index', compact('stats', 'expiryDays'));
     }
 
     public function create()
@@ -239,7 +247,7 @@ class DriverController extends Controller
 
     public function list(Request $request)
     {
-        $query = Driver::query();
+        $query = Driver::withCount('documents');
 
         // DataTables server-side processing
         $draw = $request->get('draw');
@@ -278,6 +286,9 @@ class DriverController extends Controller
                 : '<span class="text-muted fs-xs">Unspecified</span>';
 
             $location = e($driver->office_location ?? $driver->job_location ?? $driver->subcenter ?? 'N/A');
+            $docCount = (int) $driver->documents_count;
+            $docBtnClass = $docCount > 0 ? 'btn-alt-primary' : 'btn-alt-secondary';
+            $fullName = trim($driver->name . ($driver->sur_name ? ' ' . $driver->sur_name : ''));
 
             $data[] = [
                 'id' => $driver->id,
@@ -289,6 +300,7 @@ class DriverController extends Controller
                 'blood_group' => $bloodBadge,
                 'employment' => $contractBadge . ($driver->joining_date ? '<div class="text-muted fs-xs mt-1"><i class="fa fa-calendar-alt me-1"></i>' . \Carbon\Carbon::parse($driver->joining_date)->format('M Y') . '</div>' : ''),
                 'location' => '<span class="badge bg-light text-dark border">' . $location . '</span>',
+                'documents_count' => '<button type="button" class="btn btn-sm ' . $docBtnClass . ' py-0 px-2 btn-view-documents" data-id="' . $driver->id . '" data-name="' . e($fullName) . '" title="View Documents"><i class="fa fa-folder-open me-1"></i>' . $docCount . '</button>',
                 'actions' => view('VehicleManagement.Drivers.partials.actions', compact('driver'))->render(),
             ];
         }
@@ -298,6 +310,53 @@ class DriverController extends Controller
             'recordsTotal' => $total,
             'recordsFiltered' => $filtered,
             'data' => $data,
+        ]);
+    }
+
+    public function documents(Driver $driver)
+    {
+        $expiryDays = max(0, (int) config('app.document_expiry_alert_days', 15));
+        $driver->load([
+            'documents' => function ($query) {
+                $query->with(['category', 'attributeValues.attribute'])->latest();
+            },
+        ]);
+
+        return response()->json([
+            'entity_name' => $driver->full_name ?: $driver->name,
+            'entity_code' => $driver->hr_id,
+            'show_url' => route('drivers.show', $driver->id),
+            'expiry_days' => $expiryDays,
+            'documents' => $driver->documents->map(fn($doc) => $doc->toDetailArray($expiryDays))->values(),
+        ]);
+    }
+
+    public function expiringDocuments()
+    {
+        $expiryDays = max(0, (int) config('app.document_expiry_alert_days', 15));
+        $docs = GenericDocument::with(['documentable', 'category'])
+            ->where('documentable_type', Driver::class)
+            ->whereHas('documentable')
+            ->expiringWithinDays($expiryDays)
+            ->orderBy('expiry_date', 'asc')
+            ->get();
+
+        $records = $docs->map(function ($doc) use ($expiryDays) {
+            $driver = $doc->documentable;
+            $detail = $doc->toDetailArray($expiryDays);
+
+            return array_merge($detail, [
+                'entity_id' => $driver->id,
+                'entity_name' => $driver->full_name ?: $driver->name,
+                'entity_code' => $driver->hr_id,
+                'entity_sub' => $driver->phone ?: ($driver->designation ?? '-'),
+                'show_url' => route('drivers.show', $driver->id),
+            ]);
+        })->values();
+
+        return response()->json([
+            'expiry_days' => $expiryDays,
+            'records' => $records,
         ]);
     }
 }

@@ -57,7 +57,7 @@
             <div class="block-content fs-sm data-content">
                 <div class="table-responsive">
                     <table id="agreements-table"
-                        class="table table-sm table-vcenter table-hover agreement-table js-dataTable-full js-dataTable-responsive">
+                        class="table table-sm table-bordered table-striped table-vcenter table-hover agreement-table js-dataTable-full js-dataTable-responsive">
                         <thead>
                             <tr>
                                 <th class="text-center all">ID</th>

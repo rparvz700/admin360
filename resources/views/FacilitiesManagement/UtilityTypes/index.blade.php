@@ -40,7 +40,7 @@
             </div>
             <div class="block-content fs-sm py-4">
                 <div class="table-responsive">
-                    <table class="table table-bordered table-striped table-vcenter js-dataTable-responsive">
+                    <table class="table table-sm table-bordered table-striped table-vcenter table-hover js-dataTable-responsive">
                         <thead>
                             <tr>
                                 <th class="text-center" style="width: 80px;">SI</th>

@@ -4,15 +4,6 @@
     <link rel="stylesheet" href="{{ asset('js/plugins/datatables-bs5/css/dataTables.bootstrap5.min.css') }}">
     <link rel="stylesheet" href="{{ asset('js/plugins/datatables-buttons-bs5/css/buttons.bootstrap5.min.css') }}">
     <link rel="stylesheet" href="{{ asset('js/plugins/datatables-responsive-bs5/css/responsive.bootstrap5.min.css') }}">
-    <style>
-        .stat-card {
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .stat-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-        }
-    </style>
 @endsection
 
 @section('content')
@@ -61,57 +52,36 @@
         @endif
 
         <!-- Quick Stats Overview -->
-        <div class="row g-3 mb-4">
-            <div class="col-sm-6 col-xxl-3">
-                <div class="block block-rounded d-flex flex-column h-100 mb-0 border-start border-4 border-primary stat-card shadow-sm">
-                    <div class="block-content block-content-full d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Total Fleet</div>
-                            <div class="fs-2 fw-bold text-dark">{{ $stats['total'] ?? 0 }}</div>
-                        </div>
-                        <div class="item item-circle bg-primary-light text-primary">
-                            <i class="fa fa-car fs-4"></i>
-                        </div>
-                    </div>
+        <div class="kpi-strip">
+            <div class="kpi-strip-item">
+                <div class="kpi-strip-label"><i class="fa fa-car text-muted"></i> Total Fleet</div>
+                <div class="kpi-strip-value-row">
+                    <span class="kpi-strip-value">{{ $stats['total'] ?? 0 }}</span>
                 </div>
             </div>
-            <div class="col-sm-6 col-xxl-3">
-                <div class="block block-rounded d-flex flex-column h-100 mb-0 border-start border-4 border-success stat-card shadow-sm">
-                    <div class="block-content block-content-full d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Active Vehicles</div>
-                            <div class="fs-2 fw-bold text-success">{{ $stats['active'] ?? 0 }}</div>
-                        </div>
-                        <div class="item item-circle bg-success-light text-success">
-                            <i class="fa fa-check-circle fs-4"></i>
-                        </div>
-                    </div>
+            <div class="kpi-strip-item">
+                <div class="kpi-strip-label"><i class="fa fa-check-circle text-muted"></i> Active Vehicles</div>
+                <div class="kpi-strip-value-row">
+                    <span class="kpi-strip-value">{{ $stats['active'] ?? 0 }}</span>
                 </div>
             </div>
-            <div class="col-sm-6 col-xxl-3">
-                <div class="block block-rounded d-flex flex-column h-100 mb-0 border-start border-4 border-info stat-card shadow-sm">
-                    <div class="block-content block-content-full d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Company Owned</div>
-                            <div class="fs-2 fw-bold text-info">{{ $stats['owned'] ?? 0 }}</div>
-                        </div>
-                        <div class="item item-circle bg-info-light text-info">
-                            <i class="fa fa-shield-alt fs-4"></i>
-                        </div>
-                    </div>
+            <div class="kpi-strip-item">
+                <div class="kpi-strip-label"><i class="fa fa-shield-alt text-muted"></i> Company Owned</div>
+                <div class="kpi-strip-value-row">
+                    <span class="kpi-strip-value">{{ $stats['owned'] ?? 0 }}</span>
                 </div>
             </div>
-            <div class="col-sm-6 col-xxl-3">
-                <div class="block block-rounded d-flex flex-column h-100 mb-0 border-start border-4 border-warning stat-card shadow-sm">
-                    <div class="block-content block-content-full d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Rented Fleet</div>
-                            <div class="fs-2 fw-bold text-warning">{{ $stats['rented'] ?? 0 }}</div>
-                        </div>
-                        <div class="item item-circle bg-warning-light text-warning">
-                            <i class="fa fa-handshake fs-4"></i>
-                        </div>
-                    </div>
+            <div class="kpi-strip-item">
+                <div class="kpi-strip-label"><i class="fa fa-handshake text-muted"></i> Rented Fleet</div>
+                <div class="kpi-strip-value-row">
+                    <span class="kpi-strip-value">{{ $stats['rented'] ?? 0 }}</span>
+                </div>
+            </div>
+            <div class="kpi-strip-item kpi-clickable {{ ($stats['expiring_documents'] ?? 0) > 0 ? 'kpi-alert' : '' }}" id="expiring-docs-card" title="Click to view vehicles with documents expiring within {{ $expiryDays }} days">
+                <div class="kpi-strip-label"><i class="fa fa-calendar-times {{ ($stats['expiring_documents'] ?? 0) > 0 ? 'text-danger' : 'text-muted' }}"></i> Docs Expiring ({{ $expiryDays }}d)</div>
+                <div class="kpi-strip-value-row">
+                    <span class="kpi-strip-value {{ ($stats['expiring_documents'] ?? 0) > 0 ? 'text-danger' : '' }}">{{ $stats['expiring_documents'] ?? 0 }} <span class="fw-normal text-muted fs-xs">({{ $stats['expiring_vehicles'] ?? 0 }} {{ Str::plural('vehicle', $stats['expiring_vehicles'] ?? 0) }})</span></span>
+                    <span class="kpi-strip-action">View <i class="fa fa-angle-right ms-1"></i></span>
                 </div>
             </div>
         </div>
@@ -144,6 +114,7 @@
                                 <th>Year</th>
                                 <th class="text-center">Ownership</th>
                                 <th class="text-center">Status</th>
+                                <th class="text-center text-nowrap" style="width: 100px;">Documents</th>
                                 <th class="text-center" style="width: 100px;">Actions</th>
                             </tr>
                         </thead>
@@ -180,6 +151,7 @@
                     { data: 'manufacture_year' },
                     { data: 'ownership', className: 'text-center' },
                     { data: 'status', className: 'text-center' },
+                    { data: 'documents_count', orderable: false, searchable: false, className: 'text-center' },
                     { data: 'actions', orderable: false, searchable: false, className: 'text-center' },
                 ],
                 drawCallback: function() {
@@ -192,5 +164,12 @@
             });
         });
     </script>
+    @include('VehicleManagement.partials.document_modals', [
+        'entityLabel' => 'Vehicle',
+        'codeLabel' => 'Type',
+        'expiryDays' => $expiryDays,
+        'expiringUrl' => route('vehicles.expiring-documents'),
+        'documentsUrlTemplate' => route('vehicles.documents', ['vehicle' => '__ID__']),
+    ])
 @endsection
 

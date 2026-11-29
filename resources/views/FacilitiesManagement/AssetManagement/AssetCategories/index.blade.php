@@ -30,7 +30,7 @@
                 <a href="{{ route('asset-categories.create') }}" class="btn btn-sm btn-primary">Add Category</a>
             </div>
             <div class="block-content fs-sm data-content">
-                <div class="">
+                <div class="table-responsive">
                     <table id="asset-categories-table"
                         class="table table-sm table-bordered table-striped table-vcenter js-dataTable-full table-hover js-dataTable-responsive">
                         <thead>

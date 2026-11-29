@@ -113,7 +113,7 @@
 
             <!-- Electricity Bills Table -->
             <div class="table-responsive">
-                <table class="table table-sm table-vcenter table-hover js-dataTable-full js-dataTable-responsive w-100" id="bills-table">
+                <table class="table table-sm table-bordered table-striped table-vcenter table-hover js-dataTable-full js-dataTable-responsive w-100" id="bills-table">
                     <thead>
                         <tr>
                             <th class="text-center" style="width: 40px; pointer-events: auto;">

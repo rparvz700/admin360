@@ -75,6 +75,8 @@ Route::middleware(['auth'])->group(function(){
     // Route::resource('vehicle-document-categories', \App\Http\Controllers\VehicleManagement\VehicleDocumentCategoryController::class);
     // Vehicle Management: Vehicles CRUD
     Route::get('vehicles/list', [\App\Http\Controllers\VehicleManagement\VehicleController::class, 'list'])->name('vehicles.list');
+    Route::get('vehicles/expiring-documents', [\App\Http\Controllers\VehicleManagement\VehicleController::class, 'expiringDocuments'])->name('vehicles.expiring-documents');
+    Route::get('vehicles/{vehicle}/documents', [\App\Http\Controllers\VehicleManagement\VehicleController::class, 'documents'])->name('vehicles.documents');
     Route::resource('vehicles', \App\Http\Controllers\VehicleManagement\VehicleController::class);
     // Vehicle Management: Vehicle Types CRUD
     Route::get('vehicle-types-list', [\App\Http\Controllers\VehicleManagement\VehicleTypeController::class, 'list'])->name('vehicle-types.list');
@@ -133,6 +135,8 @@ Route::middleware(['auth'])->group(function(){
     Route::get('rent/{id}/history', [RentController::class, 'getHistory'])->name('rent.history');
 
     // Vehicle Management
+    Route::get('drivers/expiring-documents', [DriverController::class, 'expiringDocuments'])->name('drivers.expiring-documents');
+    Route::get('drivers/{driver}/documents', [DriverController::class, 'documents'])->name('drivers.documents');
     Route::resource('drivers', DriverController::class);
     Route::get('rent-list', [RentController::class, 'list'])->name('rent.list');
     Route::get('floors-list', [FloorsController::class, 'list'])->name('floors.list');

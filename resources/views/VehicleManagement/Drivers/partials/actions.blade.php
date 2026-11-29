@@ -1,31 +1,29 @@
-<div class="btn-group btn-group-sm" role="group" aria-label="Driver Actions">
-    <a href="{{ route('drivers.show', $driver->id) }}" 
-       class="btn btn-alt-info" 
-       data-bs-toggle="tooltip" 
-       title="View Details">
-        <i class="fa fa-eye"></i>
-    </a>
-    @can('edit-driver')
-        <a href="{{ route('drivers.edit', $driver->id) }}" 
-           class="btn btn-alt-warning" 
-           data-bs-toggle="tooltip" 
-           title="Edit Driver">
-            <i class="fa fa-pencil-alt"></i>
+<div class="dropdown d-inline-block">
+    <button type="button" class="btn btn-sm btn-alt-secondary dropdown-toggle" id="driverActions{{ $driver->id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        Actions
+    </button>
+    <div class="dropdown-menu dropdown-menu-end fs-sm py-1" aria-labelledby="driverActions{{ $driver->id }}">
+        <a class="dropdown-item py-1" href="{{ route('drivers.show', $driver->id) }}">
+            <i class="fa fa-eye text-info me-2"></i> View Details
         </a>
-    @endcan
-    @can('delete-driver')
-        <form action="{{ route('drivers.destroy', $driver->id) }}" 
-              method="POST" 
-              class="d-inline"
-              onsubmit="return confirm('Are you sure you want to delete driver {{ addslashes($driver->name) }} (HR ID: {{ $driver->hr_id }})? This action cannot be undone.');">
-            @csrf
-            @method('DELETE')
-            <button type="submit" 
-                    class="btn btn-alt-danger rounded-0 rounded-end" 
-                    data-bs-toggle="tooltip" 
-                    title="Delete Driver">
-                <i class="fa fa-trash-alt"></i>
-            </button>
-        </form>
-    @endcan
+
+        @can('edit-driver')
+            <a class="dropdown-item py-1" href="{{ route('drivers.edit', $driver->id) }}">
+                <i class="fa fa-pencil-alt text-warning me-2"></i> Edit Driver
+            </a>
+        @endcan
+
+        @can('delete-driver')
+            <div class="dropdown-divider my-1"></div>
+            <form action="{{ route('drivers.destroy', $driver->id) }}"
+                  method="POST"
+                  onsubmit="return confirm('Are you sure you want to delete driver {{ addslashes($driver->name) }} (HR ID: {{ $driver->hr_id }})? This action cannot be undone.');">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="dropdown-item text-danger py-1">
+                    <i class="fa fa-trash-alt me-2"></i> Delete Driver
+                </button>
+            </form>
+        @endcan
+    </div>
 </div>

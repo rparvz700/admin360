@@ -143,7 +143,7 @@
 
                     <!-- Server-Side DataTable -->
                     <div class="table-responsive">
-                        <table id="dictionary-table" class="table table-sm table-vcenter table-hover js-dataTable-responsive w-100">
+                        <table id="dictionary-table" class="table table-sm table-bordered table-striped table-vcenter table-hover js-dataTable-responsive w-100">
                             <thead>
                                 <tr>
                                     <th class="text-center" style="width: 50px;">SI</th>

@@ -116,9 +116,9 @@
                         interest rate for any agreement.</div>
                 </div>
             </div>
-            <div class="block-content block-content-full p-3">
+            <div class="block-content block-content-full fs-sm data-content p-3">
                 <div class="table-responsive">
-                    <table class="table table-bordered table-striped table-vcenter table-hover w-100 table-npv-summary"
+                    <table class="table table-sm table-bordered table-striped table-vcenter table-hover w-100 table-npv-summary"
                         id="npvSummaryTable">
                         <thead>
                             <tr>

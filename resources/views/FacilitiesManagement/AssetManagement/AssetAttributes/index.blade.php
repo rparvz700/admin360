@@ -22,7 +22,7 @@
                 <a href="{{ route('asset-attributes.create') }}" class="btn btn-sm btn-primary">Add Attribute</a>
             </div>
             <div class="block-content fs-sm data-content">
-                <div class="">
+                <div class="table-responsive">
                     <table id="asset-attributes-table"
                         class="table table-sm table-bordered table-striped table-vcenter js-dataTable-full table-hover js-dataTable-responsive">
                         <thead>

@@ -61,7 +61,7 @@
 
             <!-- Table -->
             <div class="table-responsive">
-                <table class="table table-sm table-vcenter table-hover js-dataTable-full js-dataTable-responsive w-100" id="rent-invoices-table">
+                <table class="table table-sm table-bordered table-striped table-vcenter table-hover js-dataTable-full js-dataTable-responsive w-100" id="rent-invoices-table">
                     <thead>
                         <tr>
                             <th class="text-nowrap">Invoice #</th>

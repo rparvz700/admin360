@@ -144,7 +144,8 @@ return [
     ],
 
     'baseline_base_url' => env('BASELINE_BASE_URL'),
-    'baseline_api_token' => env('BASELINE_API_TOKEN')
+    'baseline_api_token' => env('BASELINE_API_TOKEN'),
+    'document_expiry_alert_days' => (int) env('DOCUMENT_EXPIRY_ALERT_DAYS', 15),
 
 
 ];

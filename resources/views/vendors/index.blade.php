@@ -20,7 +20,7 @@
                 @endcan
             </div>
         </div>
-        <div class="block-content block-content-full">
+        <div class="block-content block-content-full fs-sm data-content">
             @if (session('success'))
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     <i class="fa fa-check-circle me-1"></i> {{ session('success') }}
@@ -77,7 +77,7 @@
             </div>
 
             <div class="table-responsive">
-                <table class="table table-sm table-vcenter table-hover js-dataTable-full w-100" id="vendors-table">
+                <table class="table table-sm table-bordered table-striped table-vcenter table-hover js-dataTable-full w-100" id="vendors-table">
                     <thead>
                         <tr>
                             <th class="text-nowrap">Code</th>

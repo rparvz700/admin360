@@ -4,6 +4,7 @@ namespace App\Http\Controllers\VehicleManagement;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Models\GenericDocument;
 use App\Models\Vehicle;
 use App\Models\VehicleType;
 
@@ -12,7 +13,7 @@ class VehicleController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
-        $this->middleware('permission:vehicle-management|create-vehicle|edit-vehicle|delete-vehicle', ['only' => ['index', 'show', 'list']]);
+        $this->middleware('permission:vehicle-management|create-vehicle|edit-vehicle|delete-vehicle', ['only' => ['index', 'show', 'list', 'documents', 'expiringDocuments']]);
         $this->middleware('permission:create-vehicle', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-vehicle', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-vehicle', ['only' => ['destroy']]);
@@ -20,18 +21,25 @@ class VehicleController extends Controller
 
     public function index()
     {
+        $expiryDays = max(0, (int) config('app.document_expiry_alert_days', 15));
+        $expiringDocsQuery = GenericDocument::where('documentable_type', Vehicle::class)
+            ->whereHas('documentable')
+            ->expiringWithinDays($expiryDays);
+
         $stats = [
             'total'   => Vehicle::count(),
             'active'  => Vehicle::where('status', 'active')->count(),
             'owned'   => Vehicle::where('isRented', false)->count(),
             'rented'  => Vehicle::where('isRented', true)->count(),
+            'expiring_documents' => (clone $expiringDocsQuery)->count(),
+            'expiring_vehicles' => (clone $expiringDocsQuery)->distinct('documentable_id')->count('documentable_id'),
         ];
-        return view('VehicleManagement.Vehicles.index', compact('stats'));
+        return view('VehicleManagement.Vehicles.index', compact('stats', 'expiryDays'));
     }
 
     public function list(Request $request)
     {
-        $query = Vehicle::with('vehicleType');
+        $query = Vehicle::with('vehicleType')->withCount('documents');
         $draw = $request->get('draw');
         $start = $request->get('start', 0);
         $length = $request->get('length', 10);
@@ -63,6 +71,9 @@ class VehicleController extends Controller
                 ? '<span class="badge bg-info-light text-info"><i class="fa fa-handshake me-1"></i>Rented</span>'
                 : '<span class="badge bg-primary-light text-primary"><i class="fa fa-shield-alt me-1"></i>Owned</span>';
 
+            $docCount = (int) $vehicle->documents_count;
+            $docBtnClass = $docCount > 0 ? 'btn-alt-primary' : 'btn-alt-secondary';
+
             $data[] = [
                 'id' => $vehicle->id,
                 'registration_number' => '<span class="fw-semibold text-dark"><i class="fa fa-car me-1 text-muted"></i>' . e($vehicle->registration_number) . '</span>',
@@ -73,6 +84,7 @@ class VehicleController extends Controller
                 'manufacture_year' => $vehicle->manufacture_year ?? '-',
                 'ownership' => $ownershipBadge,
                 'status' => $statusBadge,
+                'documents_count' => '<button type="button" class="btn btn-sm ' . $docBtnClass . ' py-0 px-2 btn-view-documents" data-id="' . $vehicle->id . '" data-name="' . e($vehicle->registration_number) . '" title="View Documents"><i class="fa fa-folder-open me-1"></i>' . $docCount . '</button>',
                 'actions' => view('VehicleManagement.Vehicles.partials.actions', compact('vehicle'))->render(),
             ];
         }
@@ -173,5 +185,52 @@ class VehicleController extends Controller
         $vehicle = Vehicle::findOrFail($id);
         $vehicle->delete();
         return redirect()->route('vehicles.index')->with('success', 'Vehicle deleted successfully.');
+    }
+
+    public function documents(Vehicle $vehicle)
+    {
+        $expiryDays = max(0, (int) config('app.document_expiry_alert_days', 15));
+        $vehicle->load([
+            'documents' => function ($query) {
+                $query->with(['category', 'attributeValues.attribute'])->latest();
+            },
+        ]);
+
+        return response()->json([
+            'entity_name' => $vehicle->registration_number,
+            'entity_code' => $vehicle->vehicleType->type_name ?? null,
+            'show_url' => route('vehicles.show', $vehicle->id),
+            'expiry_days' => $expiryDays,
+            'documents' => $vehicle->documents->map(fn($doc) => $doc->toDetailArray($expiryDays))->values(),
+        ]);
+    }
+
+    public function expiringDocuments()
+    {
+        $expiryDays = max(0, (int) config('app.document_expiry_alert_days', 15));
+        $docs = GenericDocument::with(['documentable.vehicleType', 'category'])
+            ->where('documentable_type', Vehicle::class)
+            ->whereHas('documentable')
+            ->expiringWithinDays($expiryDays)
+            ->orderBy('expiry_date', 'asc')
+            ->get();
+
+        $records = $docs->map(function ($doc) use ($expiryDays) {
+            $vehicle = $doc->documentable;
+            $detail = $doc->toDetailArray($expiryDays);
+
+            return array_merge($detail, [
+                'entity_id' => $vehicle->id,
+                'entity_name' => $vehicle->registration_number,
+                'entity_code' => $vehicle->vehicleType->type_name ?? '-',
+                'entity_sub' => trim(($vehicle->brand ?? '') . ' ' . ($vehicle->model ?? '')) ?: '-',
+                'show_url' => route('vehicles.show', $vehicle->id),
+            ]);
+        })->values();
+
+        return response()->json([
+            'expiry_days' => $expiryDays,
+            'records' => $records,
+        ]);
     }
 }

@@ -49,7 +49,7 @@
             <div class="block-content fs-sm data-content">
                 <div class="table-responsive">
                     <table
-                        class="table table-sm table-vcenter table-hover rent-table js-dataTable-full js-dataTable-responsive">
+                        class="table table-sm table-bordered table-striped table-vcenter table-hover rent-table js-dataTable-full js-dataTable-responsive">
                         <thead>
                             <tr>
                                 <th>ID</th>
