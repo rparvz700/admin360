@@ -143,6 +143,7 @@
                             <option value="vehicle_support">Vehicle Support</option>
                             <option value="asset_request">Asset Request</option>
                             <option value="asset_repair">Asset Repair</option>
+                            <option value="other">Other</option>
                         </select>
                     </div>
                     <div class="col-md-3">

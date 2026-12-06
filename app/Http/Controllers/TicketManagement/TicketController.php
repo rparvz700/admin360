@@ -12,6 +12,7 @@ use App\Models\PropertiesFloor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use Yajra\DataTables\DataTables;
@@ -110,12 +111,14 @@ class TicketController extends Controller
     }
 
     public function store(Request $request)
-    {   
+    {
+        $isOther = $request->ticket_type === 'other';
+
         $rules = [
-            'ticket_type' => 'required|in:vehicle_support,asset_request,asset_repair',
-            'title' => 'required|string|max:255',
+            'ticket_type' => 'required|in:vehicle_support,asset_request,asset_repair,other',
+            'title' => $isOther ? 'nullable|string|max:255' : 'required|string|max:255',
             'description' => 'required|string',
-            'priority' => 'required|in:low,medium,high,urgent',
+            'priority' => $isOther ? 'nullable|in:low,medium,high,urgent' : 'required|in:low,medium,high,urgent',
             'company_id' => 'nullable|integer',
             'project_name' => 'nullable|string|max:255',
         ];
@@ -155,6 +158,17 @@ class TicketController extends Controller
 
         $validated = $request->validate($rules);
         $validated['user_id'] = Auth::id();
+
+        if ($isOther) {
+            if (empty($validated['title'])) {
+                $validated['title'] = Str::limit(trim($validated['description']), 80) ?: 'Other Request';
+            }
+            if (empty($validated['priority'])) {
+                $validated['priority'] = 'medium';
+            }
+            $validated['company_id'] = null;
+            $validated['project_name'] = null;
+        }
         
         // Handle repair-specific field names
         if ($request->ticket_type === 'asset_repair') {

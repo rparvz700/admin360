@@ -168,6 +168,11 @@ class Ticket extends Model
         return $query->where('ticket_type', 'asset_repair');
     }
 
+    public function scopeOther($query)
+    {
+        return $query->where('ticket_type', 'other');
+    }
+
     public function scopePending($query)
     {
         return $query->where('status', 'pending');
@@ -192,6 +197,11 @@ class Ticket extends Model
     public function isAssetRepair()
     {
         return $this->ticket_type === 'asset_repair';
+    }
+
+    public function isOther()
+    {
+        return $this->ticket_type === 'other';
     }
 
     public function getStatusColorAttribute()

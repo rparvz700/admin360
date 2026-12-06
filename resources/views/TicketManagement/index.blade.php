@@ -76,7 +76,8 @@
                             <option value="">All Types</option>
                             <option value="vehicle_support" {{ request('ticket_type') == 'vehicle_support' ? 'selected' : '' }}>Vehicle Support</option>
                             <option value="asset_request" {{ request('ticket_request') == 'asset_request' ? 'selected' : '' }}>Asset Request</option>
-                            <option value="asset_repair" {{ request('asset_repair') == 'asset_repair' ? 'selected' : '' }}>Asset Repair</option>
+                            <option value="asset_repair" {{ request('ticket_type') == 'asset_repair' ? 'selected' : '' }}>Asset Repair</option>
+                            <option value="other" {{ request('ticket_type') == 'other' ? 'selected' : '' }}>Other</option>
                         </select>
                     </div>
                     <div class="col-md-4">

@@ -333,6 +333,7 @@ Route::prefix('maintenance')->name('maintenance.')->middleware(['auth'])->group(
     
     // Dashboard
     Route::get('/dashboard', [MaintenanceReportController::class, 'dashboard'])->name('dashboard');
+    Route::get('/dashboard/card-list', [MaintenanceReportController::class, 'dashboardCardList'])->name('dashboard.card-list');
     
     // Vendors
     Route::resource('vendors', VendorController::class);
@@ -364,6 +365,7 @@ Route::prefix('maintenance')->name('maintenance.')->middleware(['auth'])->group(
         Route::get('/monthly-expenses', [MaintenanceReportController::class, 'monthlyExpenses'])->name('monthly-expenses');
         Route::get('/parts-history', [MaintenanceReportController::class, 'partsHistory'])->name('parts-history');
         Route::get('/service-due', [MaintenanceReportController::class, 'serviceDue'])->name('service-due');
+        Route::get('/vendor-comparison', [MaintenanceReportController::class, 'vendorComparison'])->name('vendor-comparison');
     });
 });
 // ==========================================

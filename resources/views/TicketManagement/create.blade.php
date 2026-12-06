@@ -143,6 +143,8 @@
                                     📦 New Asset Request</option>
                                 <option value="asset_repair" {{ old('ticket_type') == 'asset_repair' ? 'selected' : '' }}>
                                     🔧 Asset Repair Request</option>
+                                <option value="other" {{ old('ticket_type') == 'other' ? 'selected' : '' }}>
+                                    📝 Other</option>
                             </select>
                             @error('ticket_type')
                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -155,7 +157,7 @@
                     </h2>
 
                     <!-- Common Fields -->
-                    <div class="row mb-3">
+                    <div class="row mb-3 non-other-field">
                         <div class="col-md-8">
                             <label class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
                             <input type="text" name="title" class="form-control @error('title') is-invalid @enderror"
@@ -178,7 +180,7 @@
                         </div>
                     </div>
 
-                    <div class="row mb-3">
+                    <div class="row mb-3 non-other-field">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Company</label>
                             <select name="company_id" class="form-select @error('company_id') is-invalid @enderror">
@@ -490,7 +492,7 @@
                     </div>
 
                     <!-- Attachments -->
-                    <div class="row mb-4">
+                    <div class="row mb-4 non-other-field">
                         <div class="col-md-12">
                             <label class="form-label fw-semibold">Attachments (Optional)</label>
                             <input type="file" name="attachments[]" class="form-control" multiple
@@ -1004,6 +1006,22 @@
             });
 
             const selectedType = this.value;
+            const isOther = selectedType === 'other';
+            const titleInput = document.querySelector('input[name="title"]');
+            const prioritySelect = document.querySelector('select[name="priority"]');
+
+            document.querySelectorAll('.non-other-field').forEach(el => {
+                el.style.display = isOther ? 'none' : '';
+            });
+
+            if (isOther) {
+                if (titleInput) titleInput.removeAttribute('required');
+                if (prioritySelect) prioritySelect.removeAttribute('required');
+            } else {
+                if (titleInput) titleInput.setAttribute('required', 'required');
+                if (prioritySelect) prioritySelect.setAttribute('required', 'required');
+            }
+
             if (selectedType === 'vehicle_support') {
                 const fields = document.getElementById('vehicle_fields');
                 fields.style.display = 'block';

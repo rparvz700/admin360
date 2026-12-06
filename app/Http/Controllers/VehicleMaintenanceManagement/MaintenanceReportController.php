@@ -98,6 +98,141 @@ class MaintenanceReportController extends Controller
     }
 
     /**
+     * Return JSON list data for clickable summary cards on the maintenance dashboard.
+     */
+    public function dashboardCardList(Request $request)
+    {
+        $type = $request->input('type');
+
+        if ($type === 'total_vehicles') {
+            $records = Vehicle::with('vehicleType')
+                ->orderBy('registration_number')
+                ->get()
+                ->map(function ($vehicle) {
+                    return [
+                        'id' => $vehicle->id,
+                        'registration_number' => $vehicle->registration_number,
+                        'vehicle_type' => $vehicle->vehicleType->type_name ?? 'N/A',
+                        'brand_model' => trim(($vehicle->brand ?? '') . ' ' . ($vehicle->model ?? '')) ?: '-',
+                        'ownership' => $vehicle->isRented ? 'Rented' : 'Owned',
+                        'status' => $vehicle->status ?? 'unknown',
+                        'url' => route('vehicles.show', $vehicle->id),
+                    ];
+                })
+                ->values();
+
+            return response()->json([
+                'type' => $type,
+                'title' => 'Total Vehicles',
+                'full_url' => route('vehicles.index'),
+                'full_label' => 'Go to Vehicles List',
+                'records' => $records,
+            ]);
+        }
+
+        if ($type === 'service_due') {
+            $daysAhead = 7;
+            $records = Vehicle::whereHas('maintenances', function ($q) use ($daysAhead) {
+                    $q->where('current_service_completed', true)
+                      ->where(function ($q2) use ($daysAhead) {
+                          $q2->where('next_service_due_date', '<=', now()->addDays($daysAhead)->toDateString())
+                             ->orWhereRaw('next_service_due_km <= (SELECT meter_reading FROM vehicle_operational_logs WHERE vehicle_id = vehicles.id ORDER BY logged_at DESC LIMIT 1)');
+                      });
+                })
+                ->with(['maintenances' => function ($q) {
+                    $q->where('current_service_completed', true)
+                      ->latest('start_datetime')
+                      ->limit(1);
+                }])
+                ->get()
+                ->map(function ($vehicle) {
+                    $lastMaintenance = $vehicle->maintenances->first();
+                    $daysUntilDue = $lastMaintenance ? intval($lastMaintenance->getDaysUntilDue()) : null;
+
+                    return [
+                        'id' => $vehicle->id,
+                        'registration_number' => $vehicle->registration_number,
+                        'brand_model' => trim(($vehicle->brand ?? '') . ' ' . ($vehicle->model ?? '')) ?: '-',
+                        'last_service_date' => $lastMaintenance && $lastMaintenance->start_datetime
+                            ? $lastMaintenance->start_datetime->format('d M Y')
+                            : 'N/A',
+                        'next_due_date' => $lastMaintenance && $lastMaintenance->next_service_due_date
+                            ? $lastMaintenance->next_service_due_date->format('d M Y')
+                            : 'Not Set',
+                        'days_until_due' => $daysUntilDue,
+                        'next_due_km' => $lastMaintenance ? $lastMaintenance->next_service_due_km : null,
+                        'km_until_due' => $lastMaintenance ? $lastMaintenance->getKmUntilDue() : null,
+                        'is_overdue' => $lastMaintenance ? $lastMaintenance->isDue() : false,
+                        'url' => route('vehicles.show', $vehicle->id),
+                    ];
+                })
+                ->sortBy(function ($item) {
+                    return $item['days_until_due'] ?? 999;
+                })
+                ->values();
+
+            return response()->json([
+                'type' => $type,
+                'title' => 'Service Due in 7 Days',
+                'full_url' => route('maintenance.reports.service-due', ['days_ahead' => $daysAhead]),
+                'full_label' => 'Open Service Due Report',
+                'records' => $records,
+            ]);
+        }
+
+        if (in_array($type, ['pending_invoices', 'overdue_invoices'], true)) {
+            $query = $type === 'pending_invoices'
+                ? Invoice::pending()
+                : Invoice::overdue();
+
+            $records = $query->with(['vendor', 'maintenances.vehicle'])
+                ->orderBy('due_date', 'asc')
+                ->orderByDesc('invoice_date')
+                ->get()
+                ->map(function ($invoice) {
+                    $vehicles = $invoice->maintenances
+                        ->pluck('vehicle.registration_number')
+                        ->filter()
+                        ->unique()
+                        ->implode(', ');
+
+                    $daysOverdue = null;
+                    if ($invoice->due_date && $invoice->due_date < now()->toDateString()) {
+                        $daysOverdue = (int) $invoice->due_date->diffInDays(now(), false);
+                    }
+
+                    return [
+                        'id' => $invoice->id,
+                        'invoice_number' => $invoice->invoice_number,
+                        'vendor_name' => $invoice->vendor->name ?? 'N/A',
+                        'vehicle' => $vehicles ?: '-',
+                        'invoice_date' => $invoice->invoice_date ? $invoice->invoice_date->format('d M Y') : '-',
+                        'due_date' => $invoice->due_date ? $invoice->due_date->format('d M Y') : '-',
+                        'days_overdue' => $daysOverdue,
+                        'total_amount' => number_format((float) $invoice->total_amount, 2),
+                        'paid_amount' => number_format((float) $invoice->paid_amount, 2),
+                        'outstanding_amount' => number_format((float) $invoice->getOutstandingAmount(), 2),
+                        'payment_status' => $invoice->payment_status,
+                        'payment_status_label' => $invoice->getPaymentStatusLabel(),
+                        'payment_status_badge' => $invoice->getPaymentStatusBadge(),
+                        'url' => route('invoices.show', $invoice->id),
+                    ];
+                })
+                ->values();
+
+            return response()->json([
+                'type' => $type,
+                'title' => $type === 'pending_invoices' ? 'Pending Invoices' : 'Overdue Invoices',
+                'full_url' => route('invoices.index'),
+                'full_label' => 'Go to Invoices Directory',
+                'records' => $records,
+            ]);
+        }
+
+        return response()->json(['message' => 'Invalid card type'], 422);
+    }
+
+    /**
      * Vehicle-wise cost report
      */
     public function vehicleCost(Request $request)
