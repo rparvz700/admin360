@@ -11,6 +11,7 @@ use App\Models\AssetAttribute;
 use App\Models\AssetAttributeValue;
 use App\Models\Location;
 use App\Models\Project;
+use App\Models\PropertiesBuilding;
 use App\Models\TableSetting;
 use Illuminate\Support\Facades\Log;
 use Yajra\DataTables\Contracts\DataTable;
@@ -53,44 +54,87 @@ class AssetController extends Controller
                 $attributes = \App\Models\AssetAttribute::where('category_id', $categoryId)->get();
             }
 
-            $query = Asset::with(['category', 'floor.building', 'parent', 'project', 'attributeValues']);
+            $query = Asset::with(['category', 'floor.building.location', 'parent', 'project', 'attributeValues'])
+                ->select('assets.*');
 
             if ($categoryId !== 'all') {
                 $query->where('category_id', $categoryId);
             }
 
+            $this->applyFilters($query, $request);
+
+            $dash = '<span class="text-muted">-</span>';
+            $text = fn($value) => ($value === null || $value === '') ? $dash : e($value);
+
             $dataTable = DataTables::of($query)
                 ->addIndexColumn()
-                ->addColumn('category', fn($asset) => $asset->category->category_name ?? '')
-                ->addColumn('project', fn($asset) => $asset->project->name ?? '')
-                ->addColumn('building_floor', fn($asset) => $asset->floor->building->site_name ?? '')
-                ->addColumn('site_code', fn($asset) => $asset->floor->building->code ?? '')
-                ->addColumn('subcenter', fn($asset) => $asset->floor->building->location->subcenter ?? '')
-                // ->addColumn('subcenter', function ($asset) use ($upazillaMap) {
-                //     $key = strtolower(trim($asset->floor->building->district ?? '')) . '|' . strtolower(trim($asset->floor->building->upazila ?? ''));
-                //     return $upazillaMap[$key] ?? '';
-                // })
-                ->addColumn('floor', fn($asset) => $asset->floor->floor_label ?? '')
-                ->addColumn('parent', fn($asset) => $asset->parent ? ($asset->parent->asset_tag . ' - ' . $asset->parent->asset_name) : '')
+                ->addColumn('category', fn($asset) => $text($asset->category->category_name ?? null))
+                ->addColumn('project', fn($asset) => $text($asset->project->name ?? null))
+                ->addColumn('building_floor', fn($asset) => $text($asset->floor->building->site_name ?? null))
+                ->addColumn('site_code', fn($asset) => $text($asset->floor->building->code ?? null))
+                ->addColumn('subcenter', fn($asset) => $text($asset->floor->building->location->subcenter ?? null))
+                ->addColumn('floor', fn($asset) => $text($asset->floor->floor_label ?? null))
+                ->addColumn('parent', fn($asset) => $asset->parent
+                    ? e($asset->parent->asset_tag . ' - ' . $asset->parent->asset_name)
+                    : $dash)
+                ->editColumn('asset_tag', function ($asset) {
+                    return '<a href="' . route('assets.show', $asset->id) . '" class="fw-semibold">' . e($asset->asset_tag) . '</a>'
+                        . ($asset->asset_name ? '<div class="fs-xs text-muted">' . e($asset->asset_name) . '</div>' : '');
+                })
+                ->editColumn('location_within_floor', fn($asset) => $text($asset->location_within_floor))
+                ->editColumn('brand', fn($asset) => $text($asset->brand))
+                ->editColumn('model', fn($asset) => $text($asset->model))
+                ->editColumn('serial_number', fn($asset) => $text($asset->serial_number))
+                ->editColumn('purchase_date', fn($asset) => $asset->purchase_date
+                    ? e(\Carbon\Carbon::parse($asset->purchase_date)->format('d M Y'))
+                    : $dash)
+                ->editColumn('warranty_expiry', function ($asset) use ($dash) {
+                    if (!$asset->warranty_expiry) {
+                        return $dash;
+                    }
+                    $expiry = \Carbon\Carbon::parse($asset->warranty_expiry)->startOfDay();
+                    $today = now()->startOfDay();
+                    $label = e($expiry->format('d M Y'));
+
+                    if ($expiry->lt($today)) {
+                        return '<span class="text-danger" title="Warranty expired">' . $label . '</span>'
+                            . ' <span class="badge bg-danger-light text-danger">Expired</span>';
+                    }
+                    if ($expiry->lte($today->copy()->addDays(30))) {
+                        return '<span class="text-warning" title="Expires within 30 days">' . $label . '</span>'
+                            . ' <span class="badge bg-warning-light text-warning">Expiring</span>';
+                    }
+                    return $label;
+                })
                 ->editColumn('status', function ($row) {
-                    return '<span class="badge bg-' . ($row->status == 'active' ? 'success' : 'danger') . '">' . ucfirst($row->status) . '</span>';
+                    $isActive = $row->status === 'active';
+                    return '<span class="badge bg-' . ($isActive ? 'success' : 'secondary') . '">'
+                        . e(ucfirst($row->status ?? 'unknown')) . '</span>';
                 })
                 ->addColumn('actions', function ($asset) {
                     return view('FacilitiesManagement.AssetManagement.Assets.partials.actions', compact('asset'))->render();
                 });
 
+            $this->addRelationSearchAndSort($dataTable);
+
             // 3. Dynamically add Attribute Columns
+            $rawColumns = [
+                'actions', 'status', 'asset_tag', 'category', 'project', 'building_floor', 'site_code',
+                'subcenter', 'floor', 'parent', 'location_within_floor', 'brand', 'model', 'serial_number',
+                'purchase_date', 'warranty_expiry',
+            ];
+
             foreach ($attributes as $attr) {
-                $dataTable->addColumn('attr_' . $attr->id, function ($asset) use ($attr) {
-                    // Find the value for this specific attribute
-                    $val = $asset->attributeValues->where('attribute_id', $attr->id)->where('asset_id', $asset->id)->first();
-                    return $val ? $val->value : '-';
+                $rawColumns[] = 'attr_' . $attr->id;
+                $dataTable->addColumn('attr_' . $attr->id, function ($asset) use ($attr, $text) {
+                    $val = $asset->attributeValues->firstWhere('attribute_id', $attr->id);
+                    return $text($val->value ?? null);
                 });
             }
 
-            // 4. Attach attribute metadata to the JSON response
+            // Attach attribute metadata to the JSON response
             return $dataTable->with('dynamic_attributes', $attributes)
-                ->rawColumns(['actions', 'status'])
+                ->rawColumns($rawColumns)
                 ->make(true);
         }
 
@@ -98,7 +142,140 @@ class AssetController extends Controller
                                                     ->get()
                                                     ->pluck('settings', 'table_identifier');
 
-        return view('FacilitiesManagement.AssetManagement.Assets.index', compact('assetSettings'));
+        $categories = AssetCategory::withCount('assets')
+            ->orderBy('category_name')
+            ->get(['id', 'category_name']);
+
+        // Attribute columns per category name (the category filter and saved layouts key on the name).
+        $attributesByCategory = AssetAttribute::orderBy('id')
+            ->get(['id', 'category_id', 'attribute_name'])
+            ->groupBy('category_id');
+        $categoryAttributes = $categories->mapWithKeys(fn($cat) => [
+            $cat->category_name => ($attributesByCategory[$cat->id] ?? collect())
+                ->map(fn($a) => ['id' => $a->id, 'attribute_name' => $a->attribute_name])
+                ->values(),
+        ]);
+
+        $totalAssets = Asset::count();
+
+        $projects = Project::whereIn('id', Asset::whereNotNull('project_id')->distinct()->select('project_id'))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $sites = PropertiesBuilding::whereHas('floors', fn($q) => $q->whereIn('id',
+                Asset::whereNotNull('floor_id')->distinct()->select('floor_id')))
+            ->orderBy('site_name')
+            ->get(['id', 'code', 'site_name']);
+
+        $subcenters = Location::whereNotNull('subcenter')
+            ->where('subcenter', '!=', '')
+            ->whereIn('upazilla', PropertiesBuilding::whereNotNull('upazila')->select('upazila'))
+            ->distinct()
+            ->orderBy('subcenter')
+            ->pluck('subcenter');
+
+        return view('FacilitiesManagement.AssetManagement.Assets.index', compact(
+            'assetSettings', 'categories', 'categoryAttributes', 'totalAssets', 'projects', 'sites', 'subcenters'
+        ));
+    }
+
+    /**
+     * Apply the toolbar filters (project, site, subcenter, status, warranty) to the asset query.
+     */
+    private function applyFilters($query, Request $request): void
+    {
+        $filled = fn($key) => $request->filled($key) && $request->input($key) !== 'all';
+
+        if ($filled('project_id')) {
+            $query->where('assets.project_id', $request->input('project_id'));
+        }
+
+        if ($filled('building_id')) {
+            $query->whereHas('floor', fn($q) => $q->where('building_id', $request->input('building_id')));
+        }
+
+        if ($filled('subcenter')) {
+            $query->whereHas('floor.building.location', fn($q) => $q->where('subcenter', $request->input('subcenter')));
+        }
+
+        if ($filled('status')) {
+            $query->where('assets.status', $request->input('status'));
+        }
+
+        if ($filled('warranty')) {
+            $today = now()->toDateString();
+            $soon = now()->addDays(30)->toDateString();
+
+            match ($request->input('warranty')) {
+                'valid'    => $query->where('assets.warranty_expiry', '>', $soon),
+                'expiring' => $query->whereBetween('assets.warranty_expiry', [$today, $soon]),
+                'expired'  => $query->where('assets.warranty_expiry', '<', $today),
+                'none'     => $query->whereNull('assets.warranty_expiry'),
+                default    => null,
+            };
+        }
+    }
+
+    /**
+     * Columns built from relations are not real asset columns, so Yajra would otherwise
+     * search and sort them by the primary key. Give each one a proper search and sort.
+     */
+    private function addRelationSearchAndSort($dataTable): void
+    {
+        $like = function ($q, string $column, string $keyword) {
+            $q->whereRaw('LOWER(' . $column . ') LIKE ?', ['%' . strtolower($keyword) . '%']);
+        };
+
+        $buildingSubquery = fn(string $column) => PropertiesBuilding::select('properties_building.' . $column)
+            ->join('properties_floors', 'properties_floors.building_id', '=', 'properties_building.id')
+            ->whereColumn('properties_floors.id', 'assets.floor_id')
+            ->limit(1);
+
+        $dataTable
+            ->filterColumn('category', fn($q, $k) => $q->whereHas('category', fn($r) => $like($r, 'category_name', $k)))
+            ->orderColumn('category', fn($q, $order) => $q->orderBy(
+                AssetCategory::select('category_name')->whereColumn('asset_categories.id', 'assets.category_id')->limit(1),
+                $order
+            ))
+            ->filterColumn('project', fn($q, $k) => $q->whereHas('project', fn($r) => $like($r, 'name', $k)))
+            ->orderColumn('project', fn($q, $order) => $q->orderBy(
+                Project::select('name')->whereColumn('projects.id', 'assets.project_id')->limit(1),
+                $order
+            ))
+            ->filterColumn('building_floor', fn($q, $k) => $q->whereHas('floor.building', fn($r) => $like($r, 'site_name', $k)))
+            ->orderColumn('building_floor', fn($q, $order) => $q->orderBy($buildingSubquery('site_name'), $order))
+            ->filterColumn('site_code', fn($q, $k) => $q->whereHas('floor.building', fn($r) => $like($r, 'code', $k)))
+            ->orderColumn('site_code', fn($q, $order) => $q->orderBy($buildingSubquery('code'), $order))
+            ->filterColumn('subcenter', fn($q, $k) => $q->whereHas('floor.building.location', fn($r) => $like($r, 'subcenter', $k)))
+            ->orderColumn('subcenter', fn($q, $order) => $q->orderBy(
+                Location::select('locations.subcenter')
+                    ->join('properties_building', 'properties_building.upazila', '=', 'locations.upazilla')
+                    ->join('properties_floors', 'properties_floors.building_id', '=', 'properties_building.id')
+                    ->whereColumn('properties_floors.id', 'assets.floor_id')
+                    ->limit(1),
+                $order
+            ))
+            ->filterColumn('floor', fn($q, $k) => $q->whereHas('floor', fn($r) => $like($r, 'floor_label', $k)))
+            ->orderColumn('floor', fn($q, $order) => $q->orderBy(
+                \App\Models\PropertiesFloor::select('floor_label')->whereColumn('properties_floors.id', 'assets.floor_id')->limit(1),
+                $order
+            ))
+            ->filterColumn('parent', fn($q, $k) => $q->whereHas('parent', fn($r) => $r->where(function ($w) use ($like, $k) {
+                $like($w, 'asset_tag', $k);
+                $w->orWhereRaw('LOWER(asset_name) LIKE ?', ['%' . strtolower($k) . '%']);
+            })))
+            ->orderColumn('parent', fn($q, $order) => $q->orderBy(
+                Asset::withoutGlobalScopes()->from('assets as parent_assets')->select('parent_assets.asset_tag')
+                    ->whereColumn('parent_assets.id', 'assets.parent_id')
+                    ->whereNull('parent_assets.deleted_at')
+                    ->limit(1),
+                $order
+            ))
+            // Unique code cell also shows the asset name, so search both.
+            ->filterColumn('asset_tag', fn($q, $k) => $q->where(function ($w) use ($like, $k) {
+                $like($w, 'assets.asset_tag', $k);
+                $w->orWhereRaw('LOWER(assets.asset_name) LIKE ?', ['%' . strtolower($k) . '%']);
+            }));
     }
 
     // Show create asset form

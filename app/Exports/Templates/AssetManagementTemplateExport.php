@@ -199,7 +199,7 @@ class AssetManagementTemplateExport implements FromArray, WithTitle, WithEvents,
                 ]);
 
                 // Dropdown: Status (column 13 within Asset Info)
-                $this->applyDropdown($sheet, 13, 'active,repair,retired');
+                $this->applyDropdown($sheet, 13, 'active,inactive,repair,retired');
             },
         ];
     }
