@@ -142,8 +142,7 @@ class AssetController extends Controller
                                                     ->get()
                                                     ->pluck('settings', 'table_identifier');
 
-        $categories = AssetCategory::withCount('assets')
-            ->orderBy('category_name')
+        $categories = AssetCategory::orderBy('category_name')
             ->get(['id', 'category_name']);
 
         // Attribute columns per category name (the category filter and saved layouts key on the name).
@@ -156,8 +155,6 @@ class AssetController extends Controller
                 ->values(),
         ]);
 
-        $totalAssets = Asset::count();
-
         $projects = Project::whereIn('id', Asset::whereNotNull('project_id')->distinct()->select('project_id'))
             ->orderBy('name')
             ->get(['id', 'name']);
@@ -167,20 +164,14 @@ class AssetController extends Controller
             ->orderBy('site_name')
             ->get(['id', 'code', 'site_name']);
 
-        $subcenters = Location::whereNotNull('subcenter')
-            ->where('subcenter', '!=', '')
-            ->whereIn('upazilla', PropertiesBuilding::whereNotNull('upazila')->select('upazila'))
-            ->distinct()
-            ->orderBy('subcenter')
-            ->pluck('subcenter');
 
         return view('FacilitiesManagement.AssetManagement.Assets.index', compact(
-            'assetSettings', 'categories', 'categoryAttributes', 'totalAssets', 'projects', 'sites', 'subcenters'
+            'assetSettings', 'categories', 'categoryAttributes', 'projects', 'sites'
         ));
     }
 
     /**
-     * Apply the toolbar filters (project, site, subcenter, status, warranty) to the asset query.
+     * Apply the toolbar filters (project, site, status, warranty) to the asset query.
      */
     private function applyFilters($query, Request $request): void
     {
@@ -194,9 +185,6 @@ class AssetController extends Controller
             $query->whereHas('floor', fn($q) => $q->where('building_id', $request->input('building_id')));
         }
 
-        if ($filled('subcenter')) {
-            $query->whereHas('floor.building.location', fn($q) => $q->where('subcenter', $request->input('subcenter')));
-        }
 
         if ($filled('status')) {
             $query->where('assets.status', $request->input('status'));

@@ -17,36 +17,6 @@
     <link rel="stylesheet" href="{{ asset('js/plugins/select2/css/select2.min.css') }}">
 
     <style>
-        /* Category tabs (same look as the Electricity Bills tabs) */
-        .asset-category-nav {
-            flex-wrap: nowrap;
-            overflow-x: auto;
-        }
-
-        .asset-category-nav .nav-link {
-            font-weight: 600;
-            color: #4b5563;
-            border-bottom: 2px solid transparent;
-            border-radius: 0;
-            padding: 0.75rem 1.25rem;
-            white-space: nowrap;
-        }
-
-        .asset-category-nav .nav-link.active {
-            color: #2563eb;
-            background-color: transparent;
-            border-bottom-color: #2563eb;
-        }
-
-        .asset-category-nav .nav-link:hover:not(.active) {
-            color: #111827;
-            border-bottom-color: #d1d5db;
-        }
-
-        .asset-category-nav .nav-link .badge {
-            font-weight: 600;
-        }
-
         /* Modal Sidebar Style */
         .modal-dialog-right {
             margin-right: 0;
@@ -134,27 +104,6 @@
                 @endcan
             </div>
 
-            <!-- Category Tabs -->
-            <div class="bg-body-extra-light border-bottom">
-                <ul class="nav asset-category-nav px-3" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button type="button" class="nav-link active category-filter" data-category-id="all">
-                            All Assets
-                            <span class="badge rounded-pill bg-body-dark text-dark ms-1">{{ number_format($totalAssets) }}</span>
-                        </button>
-                    </li>
-                    @foreach ($categories as $category)
-                        <li class="nav-item" role="presentation">
-                            <button type="button" class="nav-link category-filter"
-                                data-category-id="{{ $category->category_name }}">
-                                {{ $category->category_name }}
-                                <span class="badge rounded-pill bg-body-dark text-dark ms-1">{{ number_format($category->assets_count) }}</span>
-                            </button>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-
             <div class="block-content block-content-full fs-sm">
                 <!-- Filters Toolbar -->
                 <div class="row g-2 mb-4 bg-body-light p-3 rounded mx-0 border">
@@ -182,15 +131,6 @@
                             <option value="all">All Sites</option>
                             @foreach ($sites as $site)
                                 <option value="{{ $site->id }}">{{ $site->code ? $site->code . ' - ' : '' }}{{ $site->site_name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-sm-6 col-lg-4 col-xl">
-                        <label class="form-label fs-sm fw-semibold" for="filter_subcenter">Subcenter</label>
-                        <select class="form-select select2 asset-filter" id="filter_subcenter" data-default="all" style="width: 100%;">
-                            <option value="all">All Subcenters</option>
-                            @foreach ($subcenters as $subcenter)
-                                <option value="{{ $subcenter }}">{{ $subcenter }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -287,7 +227,6 @@
                 d.category_id = selectedCategoryId;
                 d.project_id = $('#filter_project').val();
                 d.building_id = $('#filter_site').val();
-                d.subcenter = $('#filter_subcenter').val();
                 d.status = $('#filter_status').val();
                 d.warranty = $('#filter_warranty').val();
             }
@@ -506,14 +445,11 @@
                 table.column($(this).data('column')).visible(this.checked);
             });
 
-            // Category: the tabs and the Category dropdown stay in sync
+            // Category dropdown: a category has its own attribute columns, so the table is rebuilt
             function selectCategory(categoryId) {
                 categoryId = String(categoryId);
                 if (categoryId === selectedCategoryId && table) return;
 
-                $('.category-filter').removeClass('active')
-                    .filter((i, el) => String($(el).data('category-id')) === categoryId)
-                    .addClass('active');
                 // Namespaced trigger: updates the Select2 display without re-firing our change handler
                 $('#filter_category').val(categoryId).trigger('change.select2');
 
@@ -526,10 +462,6 @@
 
                 loadTable(categoryId);
             }
-
-            $('.category-filter').on('click', function() {
-                selectCategory($(this).data('category-id'));
-            });
 
             $('#filter_category').on('change', function() {
                 selectCategory($(this).val());
